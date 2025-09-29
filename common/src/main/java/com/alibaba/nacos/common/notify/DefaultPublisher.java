@@ -55,7 +55,9 @@ public class DefaultPublisher extends Thread implements EventPublisher {
     private BlockingQueue<Event> queue;
     
     protected volatile Long lastEventSequence = -1L;
-    
+
+    // 保存最后一个事件的序号
+    // AtomicReferenceFieldUpdater直接操作volatile变量，减少内存占用和内存分配的时间
     private static final AtomicReferenceFieldUpdater<DefaultPublisher, Long> UPDATER = AtomicReferenceFieldUpdater
             .newUpdater(DefaultPublisher.class, Long.class, "lastEventSequence");
     
@@ -135,6 +137,7 @@ public class DefaultPublisher extends Thread implements EventPublisher {
     public boolean publish(Event event) {
         checkIsStart();
         boolean success = this.queue.offer(event);
+        // 队列满时，降级为当前线程同步处理
         if (!success) {
             LOGGER.warn("Unable to plug in due to interruption, synchronize sending time, event : {}", event);
             receiveEvent(event);
@@ -160,7 +163,7 @@ public class DefaultPublisher extends Thread implements EventPublisher {
     }
     
     /**
-     * Receive and notifySubscriber to process the event.
+     * 接收并通知订阅者处理事件
      *
      * @param event {@link Event}.
      */

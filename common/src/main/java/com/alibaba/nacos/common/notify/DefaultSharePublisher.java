@@ -31,7 +31,9 @@ import java.util.concurrent.locks.ReentrantLock;
  * @author zongtanghu
  */
 public class DefaultSharePublisher extends DefaultPublisher implements ShardedEventPublisher {
-    
+
+    // 键（Key）：Class<? extends SlowEvent> - 慢事件的类型
+    // 值（Value）：Set<Subscriber> - 订阅该事件类型的订阅者集合
     private final Map<Class<? extends SlowEvent>, Set<Subscriber>> subMappings = new ConcurrentHashMap<>();
     
     private final Lock lock = new ReentrantLock();
@@ -93,7 +95,7 @@ public class DefaultSharePublisher extends DefaultPublisher implements ShardedEv
         
         // Notification single event subscriber
         for (Subscriber subscriber : subscribers) {
-            // Whether to ignore expiration events
+            // 是否过滤过期事件
             if (subscriber.ignoreExpireEvent() && lastEventSequence > currentEventSequence) {
                 LOGGER.debug("[NotifyCenter] the {} is unacceptable to this subscriber, because had expire",
                         event.getClass());

@@ -44,7 +44,7 @@ public abstract class Subscriber<T extends Event> {
     public abstract Class<? extends Event> subscribeType();
     
     /**
-     * It is up to the listener to determine whether the callback is asynchronous or synchronous.
+     * 由监听器决定回调是异步还是同步执行
      *
      * @return {@link Executor}
      */
@@ -53,7 +53,7 @@ public abstract class Subscriber<T extends Event> {
     }
     
     /**
-     * Whether to ignore expired events.
+     * 是否忽略过期事件。
      *
      * @return default value is {@link Boolean#FALSE}
      */
