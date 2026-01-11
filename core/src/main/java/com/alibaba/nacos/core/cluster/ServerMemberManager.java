@@ -62,7 +62,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentSkipListMap;
 
 /**
- * Cluster node management in Nacos.
+ * Cluster node management in Nacos.（只集群节点管理）
  *
  * <p>{@link ServerMemberManager#init()} Cluster node manager initialization {@link ServerMemberManager#shutdown()} The
  * cluster node manager is down {@link ServerMemberManager#getSelf()} Gets local node information {@link
@@ -94,13 +94,14 @@ public class ServerMemberManager implements ApplicationListener<WebServerInitial
     private static final String MEMBER_CHANGE_EVENT_QUEUE_SIZE_PROPERTY = "nacos.member-change-event.queue.size";
     
     private static final int DEFAULT_MEMBER_CHANGE_EVENT_QUEUE_SIZE = 128;
-    
+
+    // 是否正在使用地址服务器的寻址模式
     private static boolean isUseAddressServer = false;
     
     private static final long DEFAULT_TASK_DELAY_TIME = 5_000L;
     
     /**
-     * Cluster node list.
+     * Cluster node list.（使用跳表）
      */
     private volatile ConcurrentSkipListMap<String, Member> serverList;
     
@@ -125,12 +126,12 @@ public class ServerMemberManager implements ApplicationListener<WebServerInitial
     private MemberLookup lookup;
     
     /**
-     * self member obj.
+     * 当前节点信息
      */
     private volatile Member self;
     
     /**
-     * here is always the node information of the "UP" state.
+     * here is always the node information of the "UP" state.（为up状态的成员节点集合）
      */
     private volatile Set<String> memberAddressInfos = new ConcurrentHashSet<>();
     
@@ -141,6 +142,7 @@ public class ServerMemberManager implements ApplicationListener<WebServerInitial
     
     public ServerMemberManager(ServletContext servletContext) throws Exception {
         this.serverList = new ConcurrentSkipListMap<>();
+        // 设置上下文路径，即浏览器访问的路径
         EnvUtil.setContextPath(servletContext.getContextPath());
         init();
     }
@@ -157,10 +159,10 @@ public class ServerMemberManager implements ApplicationListener<WebServerInitial
         
         serverList.put(self.getAddress(), self);
         
-        // register NodeChangeEvent publisher to NotifyManager
+        // 注册发布者和订阅者
         registerClusterEvent();
         
-        // Initializes the lookup mode
+        // 初始化寻址模式
         initAndStartLookup();
         
         if (serverList.isEmpty()) {
@@ -337,7 +339,11 @@ public class ServerMemberManager implements ApplicationListener<WebServerInitial
         members.remove(self);
         return members;
     }
-    
+
+    /**
+     * 检查成员节点信息是否发生改变
+     * 发生改变：发出成员变更事件
+     */
     synchronized boolean memberChange(Collection<Member> members) {
         
         if (members == null || members.isEmpty()) {

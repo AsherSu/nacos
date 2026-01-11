@@ -56,14 +56,16 @@ public class WatchFileCenter {
     private static final Logger LOGGER = LoggerFactory.getLogger(WatchFileCenter.class);
     
     /**
-     * Maximum number of monitored file directories.
+     * Maximum number of monitored file directories.（默认值 16）
      */
     private static final int MAX_WATCH_FILE_JOB = Integer.getInteger("nacos.watch-file.max-dirs", 16);
-    
+
+    // 目录监控列表（key: 目录路径，value: 监控任务）
     private static final Map<String, WatchDirJob> MANAGER = new HashMap<>(MAX_WATCH_FILE_JOB);
     
     private static final FileSystem FILE_SYSTEM = FileSystems.getDefault();
-    
+
+    // 判断 WatchFileCenter 是否已经关闭，即是否shutdown过
     private static final AtomicBoolean CLOSED = new AtomicBoolean(false);
     
     static {
@@ -77,7 +79,7 @@ public class WatchFileCenter {
     private static int NOW_WATCH_JOB_CNT = 0;
     
     /**
-     * Register {@link FileWatcher} in this directory.
+     * Register {@link FileWatcher} in this directory.（使用 synchronized 保证线程安全）
      *
      * @param paths   directory
      * @param watcher {@link FileWatcher}
@@ -89,6 +91,7 @@ public class WatchFileCenter {
         if (NOW_WATCH_JOB_CNT == MAX_WATCH_FILE_JOB) {
             return false;
         }
+        // 创建文件目录监听任务 WatchDirJob（创建jdk的文件监听WatchService）
         WatchDirJob job = MANAGER.get(paths);
         if (job == null) {
             job = new WatchDirJob(paths);
@@ -96,6 +99,7 @@ public class WatchFileCenter {
             MANAGER.put(paths, job);
             NOW_WATCH_JOB_CNT++;
         }
+        // 记录自定义的监听器 FileWatcher
         job.addSubscribe(watcher);
         return true;
     }
@@ -155,18 +159,21 @@ public class WatchFileCenter {
     }
     
     private static class WatchDirJob extends Thread {
-        
+
+        // 回调线程池
         private final ExecutorService callBackExecutor;
         
         private final String paths;
         
         private final WatchService watchService;
-        
+
+        // 是否监听文件变化，即是否shutdown过
         private volatile boolean watch = true;
         
         private final Set<FileWatcher> watchers = new ConcurrentHashSet<>();
         
         public WatchDirJob(String paths) throws NacosException {
+            // 设置线程名为文件夹路径
             setName(paths);
             this.paths = paths;
             final Path p = Paths.get(paths);
@@ -237,11 +244,15 @@ public class WatchFileCenter {
         }
         
         private void eventProcess(Object context) {
-            final FileChangeEvent fileChangeEvent = FileChangeEvent.builder().paths(paths).context(context).build();
+            final FileChangeEvent fileChangeEvent = FileChangeEvent.builder()
+                    .paths(paths)
+                    .context(context)
+                    .build();
             final String str = String.valueOf(context);
             for (final FileWatcher watcher : watchers) {
                 if (watcher.interest(str)) {
                     Runnable job = () -> watcher.onChange(fileChangeEvent);
+                    // 获取自定义的线程池，有则使用自定义线程池执行，没有则当前线程执行
                     Executor executor = watcher.executor();
                     if (executor == null) {
                         try {

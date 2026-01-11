@@ -47,6 +47,7 @@ public abstract class BaseRpcServer {
         startServer();
     
         Loggers.REMOTE.info("Nacos {} Rpc server started at port {}", serverName, getServicePort());
+        // JVM进程关闭时执行
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             Loggers.REMOTE.info("Nacos {} Rpc server stopping", serverName);
             try {

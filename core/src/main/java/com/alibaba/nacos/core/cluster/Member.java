@@ -33,7 +33,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * Cluster member node.
+ * Cluster member node.（集群节点）
  *
  * @author <a href="mailto:liaochuntao@live.com">liaochuntao</a>
  */
@@ -45,6 +45,7 @@ public class Member implements Comparable<Member>, Cloneable, Serializable {
     
     private int port = -1;
     
+    // 保证state的可见性（直接赋值的单词操作可以保证原子性）
     private volatile NodeState state = NodeState.UP;
     
     private Map<String, Object> extendInfo = Collections.synchronizedMap(new TreeMap<>());

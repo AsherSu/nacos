@@ -46,22 +46,43 @@ public class NotifyCenter {
     
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyCenter.class);
     
+    /**
+     * 内部RingBuffer的大小。对于写入吞吐量高的应用，需要适当增大此值。默认值为16384。
+     */
     public static int ringBufferSize;
     
+    /**
+     * 共享发布者的消息暂存队列缓冲区大小。默认值为1024。
+     */
     public static int shareBufferSize;
     
+    /**
+     * 标识NotifyCenter是否已经关闭的原子布尔值。用于确保shutdown方法只执行一次。
+     */
     private static final AtomicBoolean CLOSED = new AtomicBoolean(false);
     
+    /**
+     * 默认的事件发布者工厂，用于创建事件发布者实例。
+     */
     private static final EventPublisherFactory DEFAULT_PUBLISHER_FACTORY;
     
+    /**
+     * NotifyCenter的单例实例。
+     */
     private static final NotifyCenter INSTANCE = new NotifyCenter();
     
+    /**
+     * 用于处理慢事件的共享发布者。
+     */
     private DefaultSharePublisher sharePublisher;
     
+    /**
+     * 实际使用的EventPublisher实现类，通过SPI加载。
+     */
     private static Class<? extends EventPublisher> clazz;
     
     /**
-     * Publisher management container.
+     * 发布者管理容器。
      */
     private final Map<String, EventPublisher> publisherMap = new ConcurrentHashMap<>(16);
     
@@ -344,6 +365,7 @@ public class NotifyCenter {
         final String topic = ClassUtils.getCanonicalName(eventType);
         synchronized (NotifyCenter.class) {
             // MapUtils.computeIfAbsent is a unsafe method.
+            // 初始化并加入到publisherMap中
             MapUtil.computeIfAbsent(INSTANCE.publisherMap, topic, factory, eventType, queueMaxSize);
         }
         return INSTANCE.publisherMap.get(topic);

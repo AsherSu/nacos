@@ -24,7 +24,7 @@ import java.util.ServiceLoader;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Nacos SPI Service Loader.
+ * Nacos SPI Service Loader. （加载SPI相关类）
  *
  * @author xiweng.yy
  */

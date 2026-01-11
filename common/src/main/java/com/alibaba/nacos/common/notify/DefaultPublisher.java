@@ -97,11 +97,10 @@ public class DefaultPublisher extends Thread implements EventPublisher {
     
     void openEventHandler() {
         try {
-            
-            // This variable is defined to resolve the problem which message overstock in the queue.
+
+            // 早期发布的事件不会因为没有订阅者而丢失
             int waitTimes = 60;
-            // To ensure that messages are not lost, enable EventHandler when
-            // waiting for the first Subscriber to register
+            // 为了确保消息不丢失，在等待第一个订阅者注册时启动事件处理器
             while (!shutdown && !hasSubscriber() && waitTimes > 0) {
                 ThreadUtils.sleep(1000L);
                 waitTimes--;
@@ -167,44 +166,51 @@ public class DefaultPublisher extends Thread implements EventPublisher {
     void receiveEvent(Event event) {
         final long currentEventSequence = event.sequence();
         
+        // 检查是否有订阅者，如果没有则记录警告日志并返回
         if (!hasSubscriber()) {
             LOGGER.warn("[NotifyCenter] the {} is lost, because there is no subscriber.", event);
             return;
         }
         
-        // Notification single event listener
+        // 遍历所有订阅者并通知他们处理事件
         for (Subscriber subscriber : subscribers) {
+            // 检查订阅者的作用域是否匹配当前事件，不匹配则跳过
             if (!subscriber.scopeMatches(event)) {
                 continue;
             }
             
-            // Whether to ignore expiration events
+            // 检查是否忽略过期事件，如果事件序列号小于最后处理的事件序列号，则认为是过期事件
             if (subscriber.ignoreExpireEvent() && lastEventSequence > currentEventSequence) {
                 LOGGER.debug("[NotifyCenter] the {} is unacceptable to this subscriber, because had expire",
                         event.getClass());
                 continue;
             }
             
-            // Because unifying smartSubscriber and subscriber, so here need to think of compatibility.
-            // Remove original judge part of codes.
+            // 通知订阅者处理事件
+            // 由于统一了smartSubscriber和subscriber，因此需要考虑兼容性问题
             notifySubscriber(subscriber, event);
         }
     }
     
     @Override
     public void notifySubscriber(final Subscriber subscriber, final Event event) {
-        
+
         LOGGER.debug("[NotifyCenter] the {} will received by {}", event, subscriber);
         
+        // 创建事件处理任务，该任务会调用订阅者的onEvent方法处理事件
         final Runnable job = () -> subscriber.onEvent(event);
+        // 获取订阅者指定的执行器，用于决定事件处理是同步还是异步执行
         final Executor executor = subscriber.executor();
-        
+
         if (executor != null) {
+            // 如果提供了执行器，则使用该执行器异步执行事件处理任务
             executor.execute(job);
         } else {
+            // 如果没有提供执行器，则在当前线程中同步执行任务
             try {
                 job.run();
             } catch (Throwable e) {
+                // 捕获并记录事件回调过程中可能发生的异常，避免影响其他订阅者
                 LOGGER.error("Event callback exception: ", e);
             }
         }

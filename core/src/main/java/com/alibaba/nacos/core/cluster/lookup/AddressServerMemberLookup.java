@@ -52,9 +52,11 @@ public class AddressServerMemberLookup extends AbstractMemberLookup {
     public String addressPort;
     
     public String addressUrl;
-    
+
+    // 获取环境
     public String envIdUrl;
-    
+
+    // 地址服务器url 获取地址
     public String addressServerUrl;
     
     private volatile boolean isAddressServerHealth = true;

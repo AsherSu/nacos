@@ -32,6 +32,12 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public class DefaultSharePublisher extends DefaultPublisher implements ShardedEventPublisher {
     
+    /**
+     * 存储慢事件类型与订阅者集合之间的映射关系。
+     * Key: 慢事件类型 (SlowEvent 的子类)
+     * Value: 订阅该类型事件的订阅者集合
+     * 使用 ConcurrentHashMap 保证线程安全，支持并发读写操作。
+     */
     private final Map<Class<? extends SlowEvent>, Set<Subscriber>> subMappings = new ConcurrentHashMap<>();
     
     private final Lock lock = new ReentrantLock();
