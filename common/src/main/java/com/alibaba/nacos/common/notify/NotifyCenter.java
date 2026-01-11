@@ -38,6 +38,7 @@ import static com.alibaba.nacos.api.exception.NacosException.SERVER_ERROR;
 
 /**
  * Unified Event Notify Center.
+ * SmartSubscriber可以订阅多个事件，其中SlowEvent将会被投递给共享发布者，两者均为订阅者的特性，并不冲突
  *
  * @author <a href="mailto:liaochuntao@live.com">liaochuntao</a>
  * @author zongtanghu
@@ -175,9 +176,8 @@ public class NotifyCenter {
     }
     
     /**
-     * Register a Subscriber. If the Publisher concerned by the Subscriber does not exist, then PublihserMap will
-     * preempt a placeholder Publisher with default EventPublisherFactory first.
      *
+     * 如果订阅者关注的发布者不存在，则 PublisherMap 将首先使用默认的 EventPublisherFactory 预占一个占位符发布者。
      * @param consumer subscriber
      */
     public static void registerSubscriber(final Subscriber consumer) {
@@ -192,8 +192,7 @@ public class NotifyCenter {
      * @param factory  publisher factory.
      */
     public static void registerSubscriber(final Subscriber consumer, final EventPublisherFactory factory) {
-        // If you want to listen to multiple events, you do it separately,
-        // based on subclass's subscribeTypes method return list, it can register to publisher.
+        // 如果你想监听多个事件，需要分别进行处理。基于子类的 subscribeTypes 方法返回的列表，可以注册到对应的发布者。
         if (consumer instanceof SmartSubscriber) {
             for (Class<? extends Event> subscribeType : ((SmartSubscriber) consumer).subscribeTypes()) {
                 // For case, producer: defaultSharePublisher -> consumer: smartSubscriber.
@@ -306,7 +305,7 @@ public class NotifyCenter {
     }
     
     /**
-     * Request publisher publish event Publishers load lazily, calling publisher.
+     * 请求发布者发布事件，发布者采用懒加载，仅在实际发布事件时调用 publisher
      *
      * @param eventType class Instances type of the event type.
      * @param event     event instance.
@@ -340,7 +339,7 @@ public class NotifyCenter {
     }
     
     /**
-     * Register publisher with default factory.
+     * 注册发布者
      *
      * @param eventType    class Instances type of the event type.
      * @param queueMaxSize the publisher's queue max size.

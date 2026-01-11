@@ -99,7 +99,7 @@ public class DefaultSharePublisher extends DefaultPublisher implements ShardedEv
         
         // Notification single event subscriber
         for (Subscriber subscriber : subscribers) {
-            // Whether to ignore expiration events
+            // 是否过滤过期事件
             if (subscriber.ignoreExpireEvent() && lastEventSequence > currentEventSequence) {
                 LOGGER.debug("[NotifyCenter] the {} is unacceptable to this subscriber, because had expire",
                         event.getClass());

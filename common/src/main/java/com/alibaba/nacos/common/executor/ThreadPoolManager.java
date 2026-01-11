@@ -42,8 +42,10 @@ public final class ThreadPoolManager {
     
     private static final Logger LOGGER = LoggerFactory.getLogger(ThreadPoolManager.class);
     
+    // namespace -> group -> executors
     private Map<String, Map<String, Set<ExecutorService>>> resourcesManager;
     
+    // namespace -> locker
     private Map<String, Object> lockers = new ConcurrentHashMap<>(8);
     
     private static final ThreadPoolManager INSTANCE = new ThreadPoolManager();
@@ -81,6 +83,7 @@ public final class ThreadPoolManager {
         if (!resourcesManager.containsKey(namespace)) {
             lockers.putIfAbsent(namespace, new Object());
         }
+        // 防止重复创建
         final Object monitor = lockers.get(namespace);
         synchronized (monitor) {
             Map<String, Set<ExecutorService>> map = resourcesManager.get(namespace);
@@ -181,6 +184,7 @@ public final class ThreadPoolManager {
      * Shutdown thread pool manager.
      */
     public static void shutdown() {
+        // 防止多线程同时执行销毁操作
         if (!CLOSED.compareAndSet(false, true)) {
             return;
         }
